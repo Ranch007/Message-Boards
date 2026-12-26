@@ -1,0 +1,29 @@
+name: Decode giscus discussion URLs
+on:
+  workflow_dispatch:
+  discussion:
+    types: [created]
+permissions:
+  discussions: write
+concurrency:
+  group: decode-giscus-${{ github.event.discussion.number || 'all' }}
+  cancel-in-progress: false
+jobs:
+  decode:
+    if: github.event_name == 'workflow_dispatch' || github.event.discussion.user.login == 'giscus[bot]' || github.event.discussion.user.login == 'giscus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Decode percent-encoded URLs in giscus discussion body
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCUSSION_NUMBER: ${{ github.event.discussion.number }}
+        run: |
+          if [ -n "$DISCUSSION_NUMBER" ]; then
+            python -B sync_discussions.py --decode-body "$DISCUSSION_NUMBER"
+          else
+            python -B sync_discussions.py --decode-body
+          fi
