@@ -1,10 +1,8 @@
 name: Sync giscus titles
 on:
-  schedule:
-    - cron: '4,14,24,34,44,54 * * * *'
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [blog-published]
 permissions:
   contents: write
   discussions: write
@@ -23,12 +21,12 @@ jobs:
         id: check
         run: |
           old=$(cat revision.txt)
-          new=$(curl -fsS --retry 3 https://ranch007.github.io/giscus-revision.txt)
+          new=$(curl -fsS --retry 3 "https://ranch007.github.io/giscus-revision.txt?run=$GITHUB_RUN_ID")
           [[ "$old" =~ ^[0-9a-f]{40}$ && "$new" =~ ^[0-9a-f]{40}$ ]] || exit 1
           echo "old=$old" >> "$GITHUB_OUTPUT"
           echo "new=$new" >> "$GITHUB_OUTPUT"
       - name: Compare published articles and run tests
-        if: steps.check.outputs.old != steps.check.outputs.new || github.event_name != 'schedule'
+        if: steps.check.outputs.old != steps.check.outputs.new
         env:
           OLD: ${{ steps.check.outputs.old }}
           NEW: ${{ steps.check.outputs.new }}
@@ -41,7 +39,7 @@ jobs:
           git -C blog merge-base --is-ancestor "$OLD" "$NEW"
           git -C blog merge-base --is-ancestor "$NEW" FETCH_HEAD
       - name: Update matching discussions
-        if: steps.check.outputs.old != steps.check.outputs.new || github.event_name != 'schedule'
+        if: steps.check.outputs.old != steps.check.outputs.new
         env:
           GH_TOKEN: ${{ github.token }}
           OLD: ${{ steps.check.outputs.old }}
